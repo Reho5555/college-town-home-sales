@@ -1,31 +1,292 @@
 <!DOCTYPE html>
-<!-- A placeholder from the Home Sales template. Replace this file with your site's first page. -->
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Under construction</title>
-  <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
-  <link rel="icon" href="data:,">
-  <style>
-    :root { color-scheme: light dark; }
-    body {
-      max-width: 40rem;
-      margin: 0 auto;
-      padding: 3rem 1rem;
-      font-family: system-ui, sans-serif;
-      line-height: 1.5;
-    }
-    footer { margin-top: 3rem; font-size: 0.875rem; opacity: 0.75; }
-  </style>
+  <title>College-Town Home Sales: 35,442 Sales in 18 College Towns</title>
+  <meta name="description" content="An analysis of 35,442 home sales around 11 university campuses: prices, days on market, property taxes and more.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23D9480F'/%3E%3Cpath d='M7 16 16 8l9 8v9H7z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    // Apply the saved or system theme before the page paints, to avoid a flash
+    (function () {
+      var t = localStorage.getItem("theme") ||
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main>
-    <h1>This site is under construction</h1>
-    <p>It will show findings from the College-town home sales dataset.</p>
+  <div id="loading" class="loading" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Loading 35,442 home sales…</p>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#top">College-Town Home Sales</a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#explore">Explore</a>
+      <a href="#compare">Compare</a>
+      <a href="#questions">Questions</a>
+      <a href="#insights">Insights</a>
+      <a href="#methods">Data &amp; methods</a>
+    </nav>
+    <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch to dark mode">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1.5 12h3M19.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+    </button>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow">Home sales around 11 university campuses, 2023 to 2026</p>
+      <h1>What 35,442 home sales say about living near campus</h1>
+      <p class="lede">Prices, time on market and property taxes in 18 college towns, from Davis to Charlottesville. Filter the data, compare two places side by side, and read the answers to ten questions about the market.</p>
+      <div class="hero-stats" id="heroStats"></div>
+    </section>
+
+    <!-- ============ EXPLORE ============ -->
+    <section id="explore" class="section">
+      <div class="section-head">
+        <h2>Explore the market</h2>
+        <p>Every number in this section, the map and the comparison follows the filters. Prices are limited to $10,000 to $5,000,000.</p>
+      </div>
+
+      <div class="explore-grid">
+        <aside class="filters card" aria-label="Filters">
+          <div class="filters-head">
+            <h3>Filters</h3>
+            <div class="filters-actions">
+              <button id="copyLink" class="btn btn-ghost" type="button">Copy link</button>
+              <button id="resetFilters" class="btn btn-ghost" type="button">Reset</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Campus area</span>
+            <select id="fUni"></select>
+          </label>
+          <label class="field">
+            <span>City</span>
+            <select id="fCity"></select>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Sale year</span>
+              <select id="fYear"></select>
+            </label>
+            <label class="field">
+              <span>Bedrooms</span>
+              <select id="fBeds"></select>
+            </label>
+          </div>
+
+          <fieldset class="field">
+            <legend>Sale price</legend>
+            <div class="pair">
+              <label><span class="sr-only">Minimum price</span><input id="fPriceMin" type="number" inputmode="numeric" min="10000" max="5000000" step="1000"></label>
+              <span class="pair-sep">to</span>
+              <label><span class="sr-only">Maximum price</span><input id="fPriceMax" type="number" inputmode="numeric" min="10000" max="5000000" step="1000"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field" id="milesRange">
+            <legend>Distance to campus (miles)</legend>
+          </fieldset>
+
+          <fieldset class="field" id="builtRange">
+            <legend>Year built</legend>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>Garage</legend>
+            <div class="seg" id="fGarage" role="radiogroup" aria-label="Garage"></div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Basement</legend>
+            <div class="seg" id="fBasement" role="radiogroup" aria-label="Basement"></div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Fireplace</legend>
+            <div class="seg" id="fFireplace" role="radiogroup" aria-label="Fireplace"></div>
+          </fieldset>
+          <p class="hint">Blank means the source did not report it, so it is counted as Unknown, not No.</p>
+        </aside>
+
+        <div class="explore-main">
+          <div class="kpis" id="kpis" aria-live="polite"></div>
+          <p class="active-filters" id="activeFilters"></p>
+
+          <div class="card map-card">
+            <div class="card-head">
+              <h3>Where the sales are</h3>
+              <p>Each circle is a city at the median location of its sales, sized by the number of sales that match the filters. Click a city to filter to it; click it again to clear.</p>
+            </div>
+            <div id="map" class="map" role="region" aria-label="Map of cities"></div>
+          </div>
+
+          <div class="empty card" id="exploreEmpty" hidden>
+            <h3>No sales match these filters</h3>
+            <p>Try a wider price or distance range, or set a filter back to Any.</p>
+            <button class="btn" type="button" data-action="reset">Reset filters</button>
+          </div>
+
+          <div class="chart-grid" id="exploreCharts">
+            <div class="card"><div class="chart" id="cPriceHist"></div></div>
+            <div class="card"><div class="chart" id="cMonthly"></div></div>
+          </div>
+
+          <div class="card" id="tableCard">
+            <div class="card-head">
+              <h3>Results by city</h3>
+              <p>Click a column header to sort.</p>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="cityTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMPARE ============ -->
+    <section id="compare" class="section">
+      <div class="section-head">
+        <h2>Compare two places</h2>
+        <p>Pick two cities or two campus areas. The comparison uses every filter above except campus area and city.</p>
+      </div>
+      <div class="card compare-card">
+        <div class="compare-controls">
+          <div class="seg" id="cmpType" role="radiogroup" aria-label="Compare by"></div>
+          <label class="field"><span>Place A</span><select id="cmpA"></select></label>
+          <label class="field"><span>Place B</span><select id="cmpB"></select></label>
+        </div>
+        <div class="compare-body" id="compareBody"></div>
+      </div>
+    </section>
+
+    <!-- ============ QUESTIONS ============ -->
+    <section id="questions" class="section">
+      <div class="section-head">
+        <h2>Ten questions about the market</h2>
+        <p>Q1 to Q6 use the full dataset and do not change with the filters. Q7 to Q10 have their own settings and recompute from the data as you change them.</p>
+      </div>
+
+      <article class="q card" id="q1">
+        <header><span class="q-num">Q1</span><h3>Which city has the highest median sale price?</h3></header>
+        <p class="answer" id="q1Answer"></p>
+        <div class="chart tall" id="cQ1"></div>
+      </article>
+
+      <article class="q card" id="q2">
+        <header><span class="q-num">Q2</span><h3>Using all rows, which city's mean sale price is furthest above its median?</h3></header>
+        <p class="answer" id="q2Answer"></p>
+        <div class="chart tall" id="cQ2"></div>
+      </article>
+
+      <article class="q card" id="q3">
+        <header><span class="q-num">Q3</span><h3>Which cities change rank by mean price when the price rule is applied?</h3></header>
+        <p class="answer" id="q3Answer"></p>
+        <div class="chart tall" id="cQ3"></div>
+      </article>
+
+      <article class="q card" id="q4">
+        <header><span class="q-num">Q4</span><h3>How did each campus area's median price change from 2024 to 2025?</h3></header>
+        <p class="answer" id="q4Answer"></p>
+        <div class="chart" id="cQ4"></div>
+      </article>
+
+      <article class="q card" id="q5">
+        <header><span class="q-num">Q5</span><h3>Which campus area is slowest and fastest to sell?</h3></header>
+        <p class="answer" id="q5Answer"></p>
+        <div class="chart" id="cQ5"></div>
+      </article>
+
+      <article class="q card" id="q6">
+        <header><span class="q-num">Q6</span><h3>Which campus area has the highest property tax burden?</h3></header>
+        <p class="answer" id="q6Answer"></p>
+        <div class="chart" id="cQ6"></div>
+      </article>
+
+      <article class="q card" id="q7">
+        <header><span class="q-num">Q7</span><h3>For a number of bedrooms, which city has the lowest median price?</h3></header>
+        <div class="q-controls">
+          <label class="field"><span>Bedrooms (exactly)</span><select id="q7Beds"></select></label>
+        </div>
+        <p class="answer" id="q7Answer"></p>
+        <div class="chart tall" id="cQ7"></div>
+      </article>
+
+      <article class="q card" id="q8">
+        <header><span class="q-num">Q8</span><h3>For a price range, which city sells fastest?</h3></header>
+        <div class="q-controls">
+          <label class="field"><span>Minimum price</span><input id="q8Min" type="number" inputmode="numeric" min="0" step="1000"></label>
+          <label class="field"><span>Maximum price</span><input id="q8Max" type="number" inputmode="numeric" min="0" step="1000"></label>
+        </div>
+        <p class="answer" id="q8Answer"></p>
+        <div class="chart tall" id="cQ8"></div>
+      </article>
+
+      <article class="q card" id="q9">
+        <header><span class="q-num">Q9</span><h3>For a city and year, how many sales closed each month?</h3></header>
+        <div class="q-controls">
+          <label class="field"><span>City</span><select id="q9City"></select></label>
+          <label class="field"><span>Year</span><select id="q9Year"></select></label>
+        </div>
+        <p class="answer" id="q9Answer"></p>
+        <div class="chart" id="cQ9"></div>
+      </article>
+
+      <article class="q card" id="q10">
+        <header><span class="q-num">Q10</span><h3>Within a budget, how far from campus are the homes?</h3></header>
+        <div class="q-controls">
+          <label class="field"><span>Campus area</span><select id="q10Uni"></select></label>
+          <label class="field"><span>Maximum budget</span><input id="q10Budget" type="number" inputmode="numeric" min="0" step="1000"></label>
+          <label class="field"><span>Minimum bedrooms</span><input id="q10Beds" type="number" inputmode="numeric" min="1" step="1"></label>
+        </div>
+        <p class="answer" id="q10Answer"></p>
+        <div class="chart" id="cQ10"></div>
+      </article>
+    </section>
+
+    <!-- ============ INSIGHTS ============ -->
+    <section id="insights" class="section">
+      <div class="section-head">
+        <h2>Insights</h2>
+      </div>
+      <article class="card prose" id="p1">
+        <h3>P1. Data quality: a blank date is not zero days on market</h3>
+        <div id="p1Body"></div>
+        <div class="chart" id="cP1"></div>
+      </article>
+      <article class="card prose" id="p2">
+        <h3>P2. Working with a coding agent</h3>
+        <div id="p2Body"></div>
+      </article>
+    </section>
+
+    <!-- ============ METHODS ============ -->
+    <section id="methods" class="section">
+      <div class="section-head">
+        <h2>Data &amp; methods</h2>
+      </div>
+      <div class="card prose" id="methodsBody"></div>
+    </section>
   </main>
-  <footer>
+
+  <footer class="footer">
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
   </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

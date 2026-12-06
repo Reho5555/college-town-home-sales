@@ -16,3 +16,6 @@ node_modules/
 
 # Secrets. Never commit these.
 .env
+
+# Local editor and agent settings
+.claude/
