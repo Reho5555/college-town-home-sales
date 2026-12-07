@@ -444,10 +444,12 @@
   }
 
   /* ---------------- map ---------------- */
-  let map, tiles, markers = [];
+  let map, tiles, labels, markers = [];
+  // Esri gray canvas basemaps: free with attribution, no API key, light and dark versions
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
   const TILE = {
-    light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    light: [`${ESRI}World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, `${ESRI}World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`],
+    dark: [`${ESRI}World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, `${ESRI}World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`],
   };
 
   function initMap() {
@@ -455,6 +457,7 @@
     setTiles();
     const pts = D.cityCenters;
     map.fitBounds(L.latLngBounds(pts).pad(0.08));
+    lastView = "|";
     markers = M.cities.map((c, k) => {
       const m = L.circleMarker(pts[k], { radius: 8, weight: 2 }).addTo(map);
       m.on("click", () => {
@@ -473,10 +476,25 @@
   function setTiles() {
     const theme = document.documentElement.getAttribute("data-theme");
     if (tiles) map.removeLayer(tiles);
-    tiles = L.tileLayer(TILE[theme], {
-      maxZoom: 18, subdomains: "abcd",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    if (labels) map.removeLayer(labels);
+    tiles = L.tileLayer(TILE[theme][0], {
+      maxZoom: 16, attribution: "Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",
     }).addTo(map);
+    labels = L.tileLayer(TILE[theme][1], { maxZoom: 16, pane: "overlayPane", opacity: 0.9 }).addTo(map);
+    labels.getContainer().style.pointerEvents = "none";
+  }
+
+  // Zoom to the selected city or campus area, or to every city
+  let lastView = null;
+  function fitMap() {
+    let pts = D.cityCenters;
+    if (F.city) pts = [D.cityCenters[M.cities.indexOf(F.city)]];
+    else if (F.uni) pts = D.cityCenters.filter((_, k) => D.cityUniversity[k] === M.unis.indexOf(F.uni));
+    const key = `${F.uni}|${F.city}`;
+    if (key === lastView) return;
+    lastView = key;
+    if (pts.length === 1) map.flyTo(pts[0], 10, { duration: 0.6 });
+    else map.flyToBounds(L.latLngBounds(pts).pad(0.15), { duration: 0.6, maxZoom: 10 });
   }
 
   function updateMap(idxNoArea) {
@@ -1069,7 +1087,7 @@
       <h3>Charts</h3>
       <p>Q1 to Q10 use six chart types: bar charts (Q1, Q4, Q7, Q8), a dumbbell chart (Q2), a slope chart (Q3), a box plot (Q5), a lollipop chart (Q6), and column charts and histograms (Q9, Q10). Accent orange marks each answer; teal marks the opposite end, such as a decrease or the fastest campus area.</p>
       <h3>Tools</h3>
-      <p>Built with Claude Code (Claude Opus 5.5). Charts by <a href="https://echarts.apache.org/">Apache ECharts</a>, map by <a href="https://leafletjs.com/">Leaflet</a> with <a href="https://carto.com/basemaps">CARTO</a> basemaps and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data. Fonts: Inter and Fraunces from Google Fonts.</p>`;
+      <p>Built with Claude Code (Claude Opus 5.5). Charts by <a href="https://echarts.apache.org/">Apache ECharts</a>, map by <a href="https://leafletjs.com/">Leaflet</a> with Esri gray canvas basemaps (Esri, HERE, Garmin and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors). Fonts: Inter and Fraunces from Google Fonts.</p>`;
   }
 
   function renderHero() {
@@ -1095,6 +1113,7 @@
     renderKPIs(s);
     $("#activeFilters").textContent = describeFilters();
     updateMap(idxNoArea);
+    fitMap();
     const empty = idx.length === 0;
     $("#exploreEmpty").hidden = !empty;
     $("#exploreCharts").hidden = empty;
