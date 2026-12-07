@@ -1110,6 +1110,9 @@
 
   function renderMethods() {
     const blankList = M.valid.filter((i) => R.dom[i] === null).length;
+    const noSaleDate = R.year.filter((y) => y === null).length;
+    const q5fast = M.q5().fast.length;
+    const words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
     $("#methodsBody").innerHTML = `
       <h3>Data</h3>
       <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. ${fmtN(M.N)} completed home sales in ${M.cities.length} cities around ${M.unis.length} university campuses. The site reads <code>data/site_data.json</code>, which <code>scripts/build_site_data.py</code> makes from the unedited <code>data/college_town_home_sales.csv</code>. It keeps every row and only the columns the site uses.</p>
@@ -1117,17 +1120,17 @@
       <ul>
         <li><strong>Price rule.</strong> Every number uses sales with a sale price from $10,000 to $5,000,000, inclusive (${fmtN(M.valid.length)} of ${fmtN(M.N)} sales), except Q2 and the "all rows" ranking in Q3, which use every row, and Q9, which uses every row with a sale date. The rule removes clear errors such as a $0 sale and a small number of very high sales, up to $81,510,000. In Q7, Q8 and Q10, a typed amount outside the range is limited to it.</li>
         <li><strong>Days on market</strong> is the contract date minus the list date, in days. Only sales with both dates are used (${fmtN(M.valid.length - blankList)} of the ${fmtN(M.valid.length)} sales with a valid price). A blank date is left out, never treated as zero.</li>
-        <li><strong>Year and month</strong> come from the sale date. Six sales have no sale date. They are left out of anything by year or month, and stay in everything else.</li>
+        <li><strong>Year and month</strong> come from the sale date. ${words[noSaleDate] ? words[noSaleDate][0].toUpperCase() + words[noSaleDate].slice(1) : fmtN(noSaleDate)} sales have no sale date. They are left out of anything by year or month, and stay in everything else.</li>
         <li><strong>City</strong> means city and state together, such as "Champaign, IL" (18 values). <strong>Campus area</strong> is the <code>university</code> column (11 values), the nearest campus to each home.</li>
         <li><strong>Medians</strong> are used unless a question asks for the mean. For an even count, the median is the average of the two middle values.</li>
-        <li><strong>Ties</strong> are all reported. Q5's fastest campus area is a four-way tie.</li>
+        <li><strong>Ties</strong> are all reported.${q5fast > 1 ? ` Q5's fastest campus area is a ${words[q5fast] || q5fast}-way tie.` : ""}</li>
         <li><strong>Duplicates.</strong> No rows are removed because they share a street address. <code>listing_id</code> is the key.</li>
         <li><strong>Property tax (Q6)</strong> uses sales with a valid price and an annual tax above $0 and below 10% of the sale price, which removes errors such as a $1,000,000,000 tax bill.</li>
         <li><strong>Missing values.</strong> Garage, basement and fireplace blanks are "Unknown", not "No". Living area of 0 or blank is left out of the living area and price per square foot figures. When the year-built filter is narrowed, the one sale without a year built is left out.</li>
         <li><strong>Map.</strong> Each city sits at the median latitude and longitude of its sales. Each city's campus area is the one most of its sales belong to.</li>
       </ul>
       <h3>Charts</h3>
-      <p>Q1 to Q10 use six chart types: bar charts (Q1, Q4, Q7, Q8), a dumbbell chart (Q2), a slope chart (Q3), a box plot (Q5), a lollipop chart (Q6), and column charts and histograms (Q9, Q10). Accent orange marks each answer; teal marks the opposite end, such as a decrease or the fastest campus area.</p>
+      <p>Q1 to Q10 use seven chart types: horizontal bar charts (Q1, Q4, Q7, Q8), a dumbbell chart (Q2), a slope chart (Q3), a box plot (Q5), a lollipop chart (Q6), a column chart (Q9) and a histogram (Q10). Accent orange marks each answer; teal marks the opposite end, such as a decrease or the fastest campus area.</p>
       <h3>Tools</h3>
       <p>Built with Claude Code (Claude Opus 5.5). Charts by <a href="https://echarts.apache.org/">Apache ECharts</a>, map by <a href="https://leafletjs.com/">Leaflet</a> with Esri gray canvas basemaps (Esri, HERE, Garmin and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors). Fonts: Inter and Fraunces from Google Fonts.</p>`;
   }
