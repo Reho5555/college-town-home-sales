@@ -246,6 +246,7 @@ select:focus-visible, input[type="number"]:focus-visible { outline: none; border
   .explore-grid { grid-template-columns: 1fr; }
   .filters { position: static; max-height: none; overflow: visible; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
   .filters-head, .filters .hint { grid-column: 1 / -1; }
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .chart-grid { grid-template-columns: 1fr; }
@@ -253,14 +254,17 @@ select:focus-visible, input[type="number"]:focus-visible { outline: none; border
   .hero-stats div:nth-child(4) { padding-left: 0; border-left: 0; }
   .data-table .col-mean { display: none; }
 }
-@media (max-width: 760px) {
-  main { padding: 0 16px; }
+@media (max-width: 880px) {
   .topbar { flex-wrap: wrap; gap: 4px 12px; padding: 10px 16px; }
   .topnav { order: 3; width: 100%; margin: 0; justify-content: space-between; gap: 0; }
   .topnav a { font-size: 12.5px; white-space: nowrap; }
   .brand { font-size: 17px; }
   #themeToggle { margin-left: auto; }
   html { scroll-padding-top: 100px; }
+  .filters { top: 110px; }
+}
+@media (max-width: 760px) {
+  main { padding: 0 16px; }
   .hero { padding: 40px 0 28px; }
   .lede { font-size: 17px; }
   .hero-stats { grid-template-columns: repeat(2, auto); }
@@ -287,8 +291,10 @@ select:focus-visible, input[type="number"]:focus-visible { outline: none; border
   .chart { height: 320px; }
   .chart.tall { height: 600px; }
 }
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .kpis { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
   .kpi-value { font-size: 20px; }
   .data-table .col-dom { display: none; }
   .seg button { padding: 6px 8px; }
