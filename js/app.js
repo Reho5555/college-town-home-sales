@@ -454,6 +454,10 @@
 
   function initMap() {
     map = L.map("map", { scrollWheelZoom: false, worldCopyJump: false, attributionControl: true });
+    // place names sit above the basemap but below the city circles, and ignore clicks
+    const lp = map.createPane("labels");
+    lp.style.zIndex = 350;
+    lp.style.pointerEvents = "none";
     setTiles();
     const pts = D.cityCenters;
     map.fitBounds(L.latLngBounds(pts).pad(0.08));
@@ -480,8 +484,7 @@
     tiles = L.tileLayer(TILE[theme][0], {
       maxZoom: 16, attribution: "Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",
     }).addTo(map);
-    labels = L.tileLayer(TILE[theme][1], { maxZoom: 16, pane: "overlayPane", opacity: 0.9 }).addTo(map);
-    labels.getContainer().style.pointerEvents = "none";
+    labels = L.tileLayer(TILE[theme][1], { maxZoom: 16, pane: "labels", opacity: 0.9 }).addTo(map);
   }
 
   // Zoom to the selected city or campus area, or to every city
