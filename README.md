@@ -4,7 +4,7 @@ An interactive website that analyzes 35,442 home sales around 11 university camp
 
 ## Live site
 
-LIVE_SITE_URL
+https://reho5555.github.io/college-town-home-sales/
 
 ## What the site answers
 
