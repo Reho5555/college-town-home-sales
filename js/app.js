@@ -52,6 +52,22 @@
   /* ---------------- charts ---------------- */
   const charts = new Map();
 
+  // Let long chart titles wrap on narrow screens and push the plot down to make room
+  function fitTitle(opt, w) {
+    const t = opt.title;
+    if (!t || !t.text || !w) return opt;
+    const lines = (text, px) => Math.max(1, Math.ceil((text.length * px) / (w - 8)));
+    const tl = lines(t.text, 8.2), sl = t.subtext ? lines(t.subtext, 6.6) : 1;
+    t.textStyle.width = w - 8; t.textStyle.overflow = "break";
+    t.subtextStyle.width = w - 8; t.subtextStyle.overflow = "break";
+    const extra = (tl - 1) * 20 + (sl - 1) * 16;
+    if (extra) {
+      if (opt.grid && !Array.isArray(opt.grid)) opt.grid.top += extra;
+      if (opt.legend && typeof opt.legend.top === "number" && opt.legend.top >= 40) opt.legend.top += extra;
+    }
+    return opt;
+  }
+
   function drawChart(id, build) {
     const el = document.getElementById(id);
     let rec = charts.get(id);
@@ -61,15 +77,18 @@
       let t;
       new ResizeObserver(() => {
         clearTimeout(t);
-        t = setTimeout(() => { rec.inst.resize(); rec.inst.setOption(rec.build(C(), el.clientWidth), true); }, 120);
+        t = setTimeout(() => { rec.inst.resize(); rec.inst.setOption(fitTitle(rec.build(C(), el.clientWidth), el.clientWidth), true); }, 120);
       }).observe(el);
     }
     rec.build = build;
-    rec.inst.setOption(build(C(), el.clientWidth), true);
+    rec.inst.setOption(fitTitle(build(C(), el.clientWidth), el.clientWidth), true);
   }
 
   function redrawAll() {
-    for (const rec of charts.values()) rec.inst.setOption(rec.build(C(), rec.inst.getDom().clientWidth), true);
+    for (const rec of charts.values()) {
+      const w = rec.inst.getDom().clientWidth;
+      rec.inst.setOption(fitTitle(rec.build(C(), w), w), true);
+    }
   }
 
   function base(c, title, sub) {
@@ -114,14 +133,16 @@
   }
 
   // Horizontal bar chart. `items` are given top to bottom.
-  function hbar(c, o) {
+  function hbar(c, o, w) {
     const items = o.items.slice().reverse();
     const opt = base(c, o.title, o.sub);
-    opt.grid.right = o.right ?? 96;
+    const narrow = w && w < 520;
+    if (narrow && o.labelShort) o.label = o.labelShort;
+    opt.grid.right = narrow && o.rightShort ? o.rightShort : o.right ?? 96;
     opt.tooltip.trigger = "axis";
     opt.tooltip.axisPointer = { type: "shadow", shadowStyle: { color: c.grid, opacity: 0.6 } };
     opt.tooltip.formatter = (ps) => o.tip(items[ps[0].dataIndex]);
-    opt.xAxis = axis(c, { type: "value", name: o.xName, axisLabel: { color: c.muted, fontSize: 12, formatter: o.axisFmt }, min: o.min, max: o.max });
+    opt.xAxis = axis(c, { type: "value", name: o.xName, axisLabel: { color: c.muted, fontSize: 12, formatter: o.axisFmt, hideOverlap: true }, min: o.min, max: o.max, splitNumber: narrow ? 3 : 5 });
     opt.yAxis = axis(c, { type: "category", data: items.map(o.cat), splitLine: { show: false }, axisLabel: { color: c.ink, fontSize: 12 } });
     opt.series = [{
       type: "bar",
@@ -569,13 +590,13 @@
   let tableSort = { key: "n", dir: "desc" };
   const TABLE_COLS = [
     { key: "city", label: "City", fmt: (d) => esc(d.city), text: true },
-    { key: "uni", label: "Campus area", fmt: (d) => esc(short(d.uni)), text: true },
+    { key: "uni", label: "Campus area", fmt: (d) => esc(short(d.uni)), text: true, cls: "col-uni" },
     { key: "n", label: "Sales", fmt: (d) => fmtN(d.n) },
     { key: "median", label: "Median price", fmt: (d) => fmt$(d.median) },
-    { key: "mean", label: "Mean price", fmt: (d) => fmt$(d.mean) },
-    { key: "dom", label: "Median days on market", fmt: (d) => (d.dom === null ? "–" : fmt1(d.dom)) },
-    { key: "area", label: "Median sq ft", fmt: (d) => fmtN(d.area) },
-    { key: "ppsf", label: "Median $ per sq ft", fmt: (d) => fmt$(d.ppsf) },
+    { key: "mean", label: "Mean price", fmt: (d) => fmt$(d.mean), cls: "col-mean" },
+    { key: "dom", label: "Median days on market", fmt: (d) => (d.dom === null ? "–" : fmt1(d.dom)), cls: "col-dom" },
+    { key: "area", label: "Median sq ft", fmt: (d) => fmtN(d.area), cls: "col-area" },
+    { key: "ppsf", label: "Median $ per sq ft", fmt: (d) => fmt$(d.ppsf), cls: "col-ppsf" },
   ];
 
   function renderTable(idx) {
@@ -598,10 +619,10 @@
     const head = TABLE_COLS.map((c) => {
       const on = tableSort.key === c.key;
       const aria = on ? (tableSort.dir === "asc" ? "ascending" : "descending") : "none";
-      return `<th scope="col" aria-sort="${aria}" class="${c.text ? "" : "num"}"><button type="button" data-key="${c.key}">${c.label}${icon(c.key)}</button></th>`;
+      return `<th scope="col" aria-sort="${aria}" class="${c.text ? "" : "num"} ${c.cls || ""}"><button type="button" data-key="${c.key}">${c.label}${icon(c.key)}</button></th>`;
     }).join("");
     const body = rows.map((d) => `<tr class="${F.city === d.city ? "selected" : ""}">${TABLE_COLS.map((c, j) =>
-      j === 0 ? `<th scope="row">${c.fmt(d)}</th>` : `<td class="${c.text ? "" : "num"}">${c.fmt(d)}</td>`).join("")}</tr>`).join("");
+      j === 0 ? `<th scope="row">${c.fmt(d)}</th>` : `<td class="${c.text ? "" : "num"} ${c.cls || ""}">${c.fmt(d)}</td>`).join("")}</tr>`).join("");
     $("#cityTable").innerHTML = `<caption class="sr-only">Results by city, sorted by ${col.label} ${tableSort.dir === "asc" ? "ascending" : "descending"}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
   }
 
@@ -794,7 +815,7 @@
     if (!ch.some((d) => d.city === "Athens, GA" && d.change < 0)) $("#q3Answer").innerHTML = $("#q3Answer").innerHTML.replace(/ Athens drops.*$/, "");
     drawChart("cQ3", (c, w) => {
       const narrow = w < 560;
-      const o = base(c, "Rank by mean sale price", "Left: all rows · right: sales from $10,000 to $5,000,000 · 1 = highest");
+      const o = base(c, "Rank by mean sale price", "Left: all rows · right: $10K to $5M price rule · 1 = highest mean");
       o.grid = { left: narrow ? 112 : 170, right: narrow ? 112 : 170, top: 92, bottom: 12 };
       o.tooltip.trigger = "item";
       o.tooltip.formatter = (p) => {
@@ -925,14 +946,15 @@
       `${r.withSales.length} of ${r.items.length} cities have at least one sale with ${b}.` +
       (none.length ? ` No sales in ${esc(list(none))}.` : "");
     const items = r.withSales.slice().sort((a, b2) => a.median - b2.median);
-    drawChart("cQ7", (c) => hbar(c, {
+    drawChart("cQ7", (c, w) => hbar(c, {
       title: `Median sale price of ${F.q7}-bedroom homes by city`, sub: "Bar label: median price and number of sales",
       items, cat: (d) => d.city, value: (d) => d.median, right: 150,
       color: (d) => (low.has(d.city) ? c.accent : c.quiet),
       label: (d) => `${fmt$(d.median)}  ·  ${fmtN(d.n)} ${d.n === 1 ? "sale" : "sales"}`,
+      labelShort: (d) => `${fmtK(d.median)} · ${fmtN(d.n)}`, rightShort: 92,
       axisFmt: fmtK, xName: "Median sale price",
       tip: (d) => `<strong>${esc(d.city)}</strong><br>Median ${fmt$(d.median)}<br>${fmtN(d.n)} sales with ${b}`,
-    }));
+    }, w));
   }
 
   function renderQ8() {
@@ -960,14 +982,15 @@
         : `<strong>${esc(r.low[0].city)}</strong> has the shortest median days on market, <strong>${days(r.low[0].median)}</strong> (${fmtN(r.low[0].n)} sales).`) +
       ` Counts are sales with both dates.${scope}`;
     const items = r.withSales.slice().sort((a, b) => a.median - b.median || a.city.localeCompare(b.city));
-    drawChart("cQ8", (c) => hbar(c, {
+    drawChart("cQ8", (c, w) => hbar(c, {
       title: "Median days on market by city", sub: `Sales from ${fmt$(r.lo)} to ${fmt$(r.hi)} with both dates`,
       items, cat: (d) => d.city, value: (d) => d.median, right: 140,
       color: (d) => (low.has(d.city) ? c.accent : c.quiet),
       label: (d) => `${fmt1(d.median)} days  ·  ${fmtN(d.n)} ${d.n === 1 ? "sale" : "sales"}`,
+      labelShort: (d) => `${fmt1(d.median)} d · ${fmtN(d.n)}`, rightShort: 84,
       xName: "Median days from listing to contract",
       tip: (d) => `<strong>${esc(d.city)}</strong><br>Median ${days(d.median)}<br>${fmtN(d.n)} sales used`,
-    }));
+    }, w));
   }
 
   function renderQ9() {
@@ -1027,7 +1050,7 @@
       o.tooltip.trigger = "axis";
       o.tooltip.axisPointer = { type: "shadow", shadowStyle: { color: c.grid, opacity: 0.6 } };
       o.tooltip.formatter = (ps) => `<strong>${labels[ps[0].dataIndex]} miles</strong><br>${fmtN(bins[ps[0].dataIndex])} sales`;
-      o.xAxis = axis(c, { type: "category", data: labels.map((_, b) => `${b * W}`), name: "Straight-line miles to campus (each bar is half a mile)", axisLabel: { color: c.muted, fontSize: 11, interval: (i) => i % 2 === 0 } });
+      o.xAxis = axis(c, { type: "category", data: labels.map((_, b) => `${b * W}`), name: "Miles to campus (half-mile bars)", axisLabel: { color: c.muted, fontSize: 11, interval: (i) => i % 2 === 0 } });
       o.grid.top = 96;
       o.yAxis = yValue(c, "Number of sales", { minInterval: 1 });
       o.series = [{
