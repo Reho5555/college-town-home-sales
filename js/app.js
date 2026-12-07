@@ -78,15 +78,15 @@
       textStyle: { fontFamily: FONT, color: c.ink },
       title: {
         text: title, subtext: sub || "", left: 0, top: 0, itemGap: 6,
-        textStyle: { fontFamily: FONT, fontSize: 15, fontWeight: 600, color: c.ink },
-        subtextStyle: { fontFamily: FONT, color: c.muted, fontSize: 12 },
+        textStyle: { fontFamily: FONT, fontSize: 15, fontWeight: 650, color: c.ink, lineHeight: 20 },
+        subtextStyle: { fontFamily: FONT, color: c.muted, fontSize: 12.5, lineHeight: 16 },
       },
       tooltip: {
         backgroundColor: c.surface, borderColor: c.line, borderWidth: 1, padding: [8, 12], confine: true,
         textStyle: { color: c.ink, fontFamily: FONT, fontSize: 13 },
         extraCssText: "border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);",
       },
-      grid: { left: 4, right: 28, top: sub ? 66 : 46, bottom: 36, containLabel: true },
+      grid: { left: 4, right: 28, top: sub ? 72 : 50, bottom: 40, containLabel: true },
       animationDuration: 350,
       animationDurationUpdate: 350,
     };
@@ -102,6 +102,15 @@
       nameLocation: "middle",
       nameGap: 28,
     }, extra || {});
+  }
+
+  // A vertical value axis with its name above the axis, so it never gets clipped
+  function yValue(c, name, extra) {
+    return axis(c, Object.assign({
+      type: "value", name, nameLocation: "end", nameGap: 14,
+      nameTextStyle: { color: c.muted, fontSize: 12, fontWeight: 500, fontFamily: FONT, align: "left", padding: [0, 0, 0, -6] },
+      axisLabel: { color: c.muted, fontSize: 12, fontFamily: FONT, formatter: (v) => fmtN(v) },
+    }, extra || {}));
   }
 
   // Horizontal bar chart. `items` are given top to bottom.
@@ -627,8 +636,9 @@
         const range = b === nb - 1 ? "$2,000,000 and above" : `${fmt$(b * W)} to ${fmt$((b + 1) * W - 1)}`;
         return `<strong>${range}</strong><br>${fmtN(bins[b])} sales`;
       };
-      o.xAxis = axis(c, { type: "category", data: labels, name: "Sale price", axisLabel: { color: c.muted, fontSize: 11, interval: 3 } });
-      o.yAxis = axis(c, { type: "value", name: "Sales", nameGap: 44, axisLabel: { color: c.muted, formatter: (v) => fmtN(v) } });
+      o.grid.top = 96;
+      o.xAxis = axis(c, { type: "category", data: labels, name: "Sale price", axisLabel: { color: c.muted, fontSize: 11, interval: (i) => i % 10 === 0 || i === nb - 1 } });
+      o.yAxis = yValue(c, "Number of sales");
       o.series = [{
         type: "bar", barCategoryGap: "12%",
         data: bins.map((v, b) => ({ value: v, itemStyle: { color: b === medBin ? c.accent : c.quiet, borderRadius: [2, 2, 0, 0] } })),
@@ -654,10 +664,14 @@
       o.grid.right = 8;
       o.tooltip.trigger = "axis";
       o.tooltip.formatter = (ps) => `<strong>${ml[ps[0].dataIndex]}</strong><br>${fmtN(counts[ps[0].dataIndex])} sales<br>Median ${fmt$(meds[ps[0].dataIndex])}`;
-      o.xAxis = axis(c, { type: "category", data: ml, name: "Month of sale", axisLabel: { color: c.muted, fontSize: 11 } });
+      o.xAxis = axis(c, { type: "category", data: ml, name: "Month of sale", axisLabel: { color: c.muted, fontSize: 11, interval: (i) => (keys[i] % 100) === 1 || i === 0, formatter: (v) => v.replace(/^[A-Z][a-z]{2} /, (m, i) => (m === "Jan " ? "" : m)) } });
+      o.grid.top = 96;
       o.yAxis = [
-        axis(c, { type: "value", name: "Sales", nameGap: 44, axisLabel: { color: c.muted, formatter: (v) => fmtN(v) } }),
-        axis(c, { type: "value", name: "Median price", nameGap: 50, splitLine: { show: false }, axisLabel: { color: c.muted, formatter: fmtK }, scale: true }),
+        yValue(c, "Number of sales"),
+        yValue(c, "Median price", {
+          splitLine: { show: false }, scale: true, axisLabel: { color: c.muted, fontSize: 12, formatter: fmtK },
+          nameTextStyle: { color: c.muted, fontSize: 12, fontWeight: 500, fontFamily: FONT, align: "right", padding: [0, -6, 0, 0] },
+        }),
       ];
       o.series = [
         { type: "bar", data: counts, itemStyle: { color: c.quiet, borderRadius: [2, 2, 0, 0] }, barCategoryGap: "25%" },
@@ -751,7 +765,7 @@
         },
         { name: "Median", type: "scatter", symbolSize: 10, itemStyle: { color: c.teal }, data: items.map((d, i) => [d.median, i]), z: 3 },
         {
-          name: "Mean", type: "scatter", symbolSize: 10, z: 3,
+          name: "Mean", type: "scatter", symbolSize: 10, z: 3, itemStyle: { color: c.accent },
           data: items.map((d, i) => ({ value: [d.mean, i], itemStyle: { color: c.accent } })),
           label: {
             show: true, position: "right", distance: 8, fontSize: 12, fontFamily: FONT,
@@ -912,7 +926,7 @@
       (none.length ? ` No sales in ${esc(list(none))}.` : "");
     const items = r.withSales.slice().sort((a, b2) => a.median - b2.median);
     drawChart("cQ7", (c) => hbar(c, {
-      title: `Median sale price of ${b} homes by city`, sub: "Bar label: median price and number of sales",
+      title: `Median sale price of ${F.q7}-bedroom homes by city`, sub: "Bar label: median price and number of sales",
       items, cat: (d) => d.city, value: (d) => d.median, right: 150,
       color: (d) => (low.has(d.city) ? c.accent : c.quiet),
       label: (d) => `${fmt$(d.median)}  ·  ${fmtN(d.n)} ${d.n === 1 ? "sale" : "sales"}`,
@@ -977,7 +991,8 @@
       o.tooltip.axisPointer = { type: "shadow", shadowStyle: { color: c.grid, opacity: 0.6 } };
       o.tooltip.formatter = (ps) => `<strong>${MONTHS[ps[0].dataIndex]} ${F.q9y}</strong><br>${fmtN(r.items[ps[0].dataIndex].n)} sales`;
       o.xAxis = axis(c, { type: "category", data: MON, name: "Month of sale", axisLabel: { color: c.muted, fontSize: 12 } });
-      o.yAxis = axis(c, { type: "value", name: "Sales", nameGap: 40, minInterval: 1 });
+      o.grid.top = 96;
+      o.yAxis = yValue(c, "Number of sales", { minInterval: 1 });
       o.series = [{
         type: "bar", barCategoryGap: "28%",
         data: r.items.map((d) => ({ value: d.n, itemStyle: { color: top.has(d.month) ? c.accent : c.quiet, borderRadius: [3, 3, 0, 0] } })),
@@ -1012,8 +1027,9 @@
       o.tooltip.trigger = "axis";
       o.tooltip.axisPointer = { type: "shadow", shadowStyle: { color: c.grid, opacity: 0.6 } };
       o.tooltip.formatter = (ps) => `<strong>${labels[ps[0].dataIndex]} miles</strong><br>${fmtN(bins[ps[0].dataIndex])} sales`;
-      o.xAxis = axis(c, { type: "category", data: labels, name: "Straight-line miles to campus", axisLabel: { color: c.muted, fontSize: 11 } });
-      o.yAxis = axis(c, { type: "value", name: "Sales", nameGap: 40, minInterval: 1 });
+      o.xAxis = axis(c, { type: "category", data: labels.map((_, b) => `${b * W}`), name: "Straight-line miles to campus (each bar is half a mile)", axisLabel: { color: c.muted, fontSize: 11, interval: (i) => i % 2 === 0 } });
+      o.grid.top = 96;
+      o.yAxis = yValue(c, "Number of sales", { minInterval: 1 });
       o.series = [{
         type: "bar", barCategoryGap: "8%",
         data: bins.map((v, b) => ({ value: v, itemStyle: { color: b === medBin ? c.accent : c.quiet, borderRadius: [2, 2, 0, 0] } })),
